@@ -6,7 +6,7 @@ import argparse
 import os
 import traceback
 
-from . import data, llm, report
+from . import data, export, llm, report
 from .config import MARKETS, MODELS, USD_KRW
 from .engine import Book
 
@@ -55,6 +55,7 @@ def run(market, fake_seed=None, data_dir=None):
     book.log_equity(snap["time"], prices)
     book.save()
     report.build(data_dir)
+    export.write(data_dir=data_dir)
 
 
 def main():
