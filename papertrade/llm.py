@@ -65,12 +65,35 @@ def _call_openai(model, system, prompt):
     return text, u.get("input_tokens", 0), u.get("output_tokens", 0)
 
 
+DECISION_SCHEMA = {
+    "type": "object",
+    "properties": {
+        "market_view": {"type": "string"},
+        "orders": {"type": "array", "items": {
+            "type": "object",
+            "properties": {
+                "symbol": {"type": "string"},
+                "action": {"type": "string", "enum": ["buy", "sell"]},
+                "amount_krw": {"type": "number"},
+                "fraction": {"type": "number"},
+                "reason": {"type": "string"},
+            },
+            "required": ["symbol", "action", "reason"],
+            "additionalProperties": False,
+        }},
+        "strategy": {"type": "string"},
+    },
+    "required": ["market_view", "orders", "strategy"],
+    "additionalProperties": False,
+}
+
+
 def _call_anthropic(model, system, prompt):
     import anthropic
     client = anthropic.Anthropic(api_key=os.environ["ANTHROPIC_API_KEY"].strip(), timeout=300)
     resp = client.beta.messages.create(
         model=model, max_tokens=MAX_TOKENS, system=system,
-        output_config={"effort": "medium"},
+        output_config={"effort": "medium", "format": {"type": "json_schema", "schema": DECISION_SCHEMA}},
         betas=["server-side-fallback-2026-07-01"], fallbacks="default",
         messages=[{"role": "user", "content": prompt}],
     )
@@ -118,7 +141,11 @@ def parse_decision(text):
     m = re.search(r"\{.*\}", text, re.S)
     if not m:
         raise ValueError("JSON 답변을 찾지 못함")
-    d = json.loads(m.group(0))
+    raw = m.group(0)
+    try:
+        d = json.loads(raw)
+    except json.JSONDecodeError:
+        d = json.loads(re.sub(r",\s*([}\]])", r"\1", raw))  # 끝에 붙은 쉼표 같은 작은 실수 정리
     d.setdefault("orders", [])
     return d
 
