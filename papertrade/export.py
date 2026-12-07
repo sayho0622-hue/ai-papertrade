@@ -64,7 +64,7 @@ def build(data_dir=None):
                         "period_return_pct": round((ends[k] / base - 1) * 100, 2),
                         "total_return_pct": round((ends[k] / START_CASH - 1) * 100, 2),
                         "max_drawdown_pct": round(mdd * 100, 2),
-                        "rank": order.index(k) + 1,
+                        "rank": 1 + sum(1 for o in order if round(ends[o]) > round(ends[k])),
                         "trades": sum(1 for t in trades if t["ai"] == k and in_p(t)),
                         "ai_cost_krw": round(cost, 1),
                         "checks": len(g["rows"]),
