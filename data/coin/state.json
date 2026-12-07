@@ -1,0 +1,40 @@
+{
+ "started": "2026-12-07T20:10+09:00",
+ "accounts": {
+  "gpt": {
+   "cash": 1000000,
+   "holdings": {},
+   "cost_usd": 0.008206,
+   "calls": 1,
+   "errors": 0,
+   "avg_cost": {}
+  },
+  "claude": {
+   "cash": 1000000,
+   "holdings": {},
+   "cost_usd": 0.012038,
+   "calls": 1,
+   "errors": 0,
+   "avg_cost": {}
+  },
+  "gemini": {
+   "cash": 750000.0,
+   "holdings": {
+    "KRW-BTC": 0.002317354595541533,
+    "KRW-ETH": 0.04967670388691223
+   },
+   "cost_usd": 0.021958,
+   "calls": 1,
+   "errors": 0,
+   "avg_cost": {
+    "KRW-BTC": 64696632.0,
+    "KRW-ETH": 2012010.0
+   }
+  }
+ },
+ "benchmark": {
+  "symbol": "KRW-BTC",
+  "qty": 0.015449030636943552,
+  "cash": 0.0
+ }
+}
