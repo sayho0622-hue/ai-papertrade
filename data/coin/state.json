@@ -4,16 +4,16 @@
   "gpt": {
    "cash": 1000000,
    "holdings": {},
-   "cost_usd": 0.008206,
-   "calls": 1,
+   "cost_usd": 0.01724,
+   "calls": 2,
    "errors": 0,
    "avg_cost": {}
   },
   "claude": {
    "cash": 1000000,
    "holdings": {},
-   "cost_usd": 0.012038,
-   "calls": 1,
+   "cost_usd": 0.024726,
+   "calls": 2,
    "errors": 0,
    "avg_cost": {}
   },
@@ -25,7 +25,7 @@
    },
    "cost_usd": 0.021958,
    "calls": 1,
-   "errors": 0,
+   "errors": 1,
    "avg_cost": {
     "KRW-BTC": 64696632.0,
     "KRW-ETH": 2012010.0
