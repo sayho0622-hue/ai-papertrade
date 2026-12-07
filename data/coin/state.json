@@ -1,0 +1,31 @@
+{
+ "started": "2026-12-07T18:38+09:00",
+ "accounts": {
+  "gpt": {
+   "cash": 1000000,
+   "holdings": {},
+   "cost_usd": 0.0,
+   "calls": 0,
+   "errors": 0
+  },
+  "claude": {
+   "cash": 1000000,
+   "holdings": {},
+   "cost_usd": 0.0,
+   "calls": 0,
+   "errors": 0
+  },
+  "gemini": {
+   "cash": 1000000,
+   "holdings": {},
+   "cost_usd": 0.0,
+   "calls": 0,
+   "errors": 0
+  }
+ },
+ "benchmark": {
+  "symbol": "KRW-BTC",
+  "qty": 0.015200672088158198,
+  "cash": 0.0
+ }
+}

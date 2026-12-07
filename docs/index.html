@@ -50,7 +50,7 @@ th{color:var(--ink2);font-weight:500}
 <div id="view"></div>
 </main>
 <script>
-const D={"markets": {}, "labels": {"gpt": "GPT", "claude": "Claude", "gemini": "Gemini"}, "start_cash": 1000000};
+const D={"markets": {"coin": {"name": "코인", "started": "2026-12-07T18:38+09:00", "updated": "2026-12-07T18:38+09:00", "bench_label": "그냥 들고 있기 (비트코인)", "bench_value": 998502, "bench_return_pct": -0.15, "bench_mdd_pct": -0.15, "rows": [{"ai": "gpt", "label": "GPT", "model": "gpt-6.2-sol", "value": 1000000, "return_pct": 0.0, "mdd_pct": 0.0, "vs_bench_pct": 0.15, "trades": 0, "ai_cost_krw": 0, "net_profit_krw": 0, "months_positive": "0/1", "calls": 0, "errors": 0}, {"ai": "claude", "label": "Claude", "model": "claude-sonnet-5-5", "value": 1000000, "return_pct": 0.0, "mdd_pct": 0.0, "vs_bench_pct": 0.15, "trades": 0, "ai_cost_krw": 0, "net_profit_krw": 0, "months_positive": "0/1", "calls": 0, "errors": 0}, {"ai": "gemini", "label": "Gemini", "model": "gemini-3.5-flash", "value": 1000000, "return_pct": 0.0, "mdd_pct": 0.0, "vs_bench_pct": 0.15, "trades": 0, "ai_cost_krw": 0, "net_profit_krw": 0, "months_positive": "0/1", "calls": 0, "errors": 0}], "equity": [{"time": "2026-12-07T18:38+09:00", "benchmark": 998502, "gpt": 1000000, "claude": 1000000, "gemini": 1000000}], "latest": {}, "recent_trades": []}}, "labels": {"gpt": "GPT", "claude": "Claude", "gemini": "Gemini"}, "start_cash": 1000000};
 const COLORS={gpt:'var(--s1)',claude:'var(--s2)',gemini:'var(--s3)',benchmark:'var(--bench)'};
 const won=v=>Math.round(v).toLocaleString('ko-KR')+'원';
 const pct=v=>(v>0?'+':'')+v.toFixed(2)+'%';
