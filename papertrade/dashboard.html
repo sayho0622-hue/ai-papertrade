@@ -39,6 +39,15 @@ th{color:var(--ink2);font-weight:500}
 .scroll{overflow-x:auto}
 .note{font-size:13px;color:var(--ink2)}
 .ai{margin-bottom:10px}.ai b{display:flex;align-items:center;gap:6px}
+details.rep{border-top:1px solid var(--grid);padding:10px 0}
+details.rep:first-of-type{border-top:0}
+details.rep summary{cursor:pointer;list-style:none}
+details.rep summary::-webkit-details-marker{display:none}
+details.rep summary .t{font-weight:600}
+details.rep summary .h{font-size:13px;color:var(--ink2)}
+.rai{font-size:14px;margin-top:10px;padding-left:10px;border-left:3px solid var(--grid)}
+.rai .top{display:flex;justify-content:space-between;gap:8px;font-weight:600}
+.trade{font-size:13px;margin-top:4px}
 .empty{color:var(--ink2);padding:30px 0;text-align:center}
 </style>
 </head>
@@ -64,6 +73,13 @@ function tabs(){const t=document.getElementById('tabs');const ks=Object.keys(D.m
 function show(k){cur=k;document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.k===k));
  const m=D.markets[k];const all=[...m.rows.map(r=>({key:r.ai,label:r.label,value:r.value,ret:r.return_pct})),
   {key:'benchmark',label:m.bench_label,value:m.bench_value,ret:m.bench_return_pct}].sort((a,b)=>b.value-a.value);
+ const fmtT=t=>t.slice(5,16).replace('T',' ').replace('-','/');
+ const dl=v=>v?`<span class="${cls(v)}">${v>0?'+':''}${Math.round(v).toLocaleString('ko-KR')}원</span>`:'<span class="note">변동 없음</span>';
+ const rep=(r,open)=>`<details class="rep" ${open?'open':''}><summary><div class="t">#${r.no} ${fmtT(r.time)} 판단 보고서</div><div class="h">${esc(r.headline)}</div></summary>
+  ${r.ais.map(a=>`<div class="rai" style="border-color:${COLORS[a.ai]}"><div class="top"><span>${D.labels[a.ai]} · ${r.ranking.indexOf(a.ai)+1}위</span><span>${won(a.value)} ${dl(a.delta)}</span></div>
+   ${a.error?`<div class="note down">오류: ${esc(a.error)}</div>`:`<div>${esc(a.view)}</div><div class="note">전략: ${esc(a.strategy)}</div>`}
+   ${a.trades.map(x=>`<div class="trade">${x.side==='buy'?'🟢 매수':'🔴 매도'} ${esc(x.name)} ${won(x.krw)} · <span class="note">${esc(x.reason)}</span></div>`).join('')}</div>`).join('')}
+  <div class="note" style="margin-top:8px">${esc(m.bench_label)}: ${won(r.bench)} ${dl(r.bench_delta)}</div></details>`;
  let h=`<div class="card"><h2>지금 순위</h2>${all.map((r,i)=>`<div class="rank"><span class="n">${i+1}</span>
   <span class="sw" style="background:${COLORS[r.key]}"></span><span class="nm">${esc(r.label)}</span>
   <span class="v">${won(r.value)}<br><span class="${cls(r.ret)}">${pct(r.ret)}</span></span></div>`).join('')}
@@ -77,7 +93,8 @@ function show(k){cur=k;document.querySelectorAll('#tabs button').forEach(b=>b.se
   <td class="${cls(r.net_profit_krw)}">${(r.net_profit_krw>0?'+':'')+won(r.net_profit_krw)}</td></tr>`).join('')}
   <tr><td>${esc(m.bench_label)}</td><td class="${cls(m.bench_return_pct)}">${pct(m.bench_return_pct)}</td><td>${m.bench_mdd_pct.toFixed(2)}%</td><td>-</td><td>-</td><td>-</td><td>-</td></tr>
   </table></div><div class="note">최대 하락폭: 가장 높았던 때보다 얼마나 떨어진 적이 있는지. 기준 대비: 그냥 들고 있기보다 몇 %p 더 벌었는지.</div></div>`;
- h+=`<div class="card"><h2>AI들의 최근 생각</h2>${m.rows.map(r=>{const l=m.latest[r.ai]||{};return `<div class="ai"><b><i class="sw" style="background:${COLORS[r.ai]}"></i>${r.label}</b>
+ h+=`<div class="card"><h2>판단 보고서</h2><div class="note">하루 4번 판단할 때마다 한 장씩 쌓여요. 눌러서 펼쳐보세요.</div>${(m.reports||[]).map((r,i)=>rep(r,i===0)).join('')}</div>`;
+ if(false)h+=`<div class="card"><h2>AI들의 최근 생각</h2>${m.rows.map(r=>{const l=m.latest[r.ai]||{};return `<div class="ai"><b><i class="sw" style="background:${COLORS[r.ai]}"></i>${r.label}</b>
   ${l.error?`<div class="note down">오류: ${esc(l.error)}</div>`:`<div>${esc(l.view)}</div><div class="note">전략: ${esc(l.strategy)}</div>`}</div>`}).join('')}</div>`;
  h+=`<div class="card"><h2>최근 거래</h2><div class="scroll"><table><tr><th>시각</th><th>AI</th><th>종목</th><th>매수/매도</th><th>금액</th></tr>
   ${m.recent_trades.map(t=>`<tr><td>${esc(t.time.slice(5,16).replace('T',' '))}</td><td>${D.labels[t.ai]}</td><td>${esc(t.name)}</td>
@@ -90,9 +107,9 @@ function chart(m){const el=document.getElementById('chart');const eq=m.equity;co
  const x=i=>L+(n<2?0:(W-L-R)*i/(n-1)),y=v=>T+(H-T-B)*(1-(v-lo)/(hi-lo));
  let s=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="평가액 변화 선 그래프">`;
  for(let i=0;i<=4;i++){const v=lo+(hi-lo)*i/4;s+=`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--grid)"/>
-  <text x="${L-6}" y="${y(v)+4}" text-anchor="end" font-size="11" fill="var(--ink2)">${Math.round(v/10000)}만</text>`}
+  <text x="${L-6}" y="${y(v)+4}" text-anchor="end" font-size="11" fill="var(--ink2)">${(Math.round(v/1000)/10).toLocaleString('ko-KR')}만</text>`}
  s+=`<line x1="${L}" x2="${W-R}" y1="${y(D.start_cash)}" y2="${y(D.start_cash)}" stroke="var(--axis)" stroke-dasharray="3 3"/>`;
- [0,n-1].forEach((i,j)=>{if(n)s+=`<text x="${x(i)}" y="${H-8}" text-anchor="${j?'end':'start'}" font-size="11" fill="var(--ink2)">${eq[i].time.slice(5,10)}</text>`});
+ (n>1?[0,n-1]:[0]).forEach((i,j)=>{if(n)s+=`<text x="${x(i)}" y="${H-8}" text-anchor="${j?'end':'start'}" font-size="11" fill="var(--ink2)">${eq[i].time.slice(5,10)}</text>`});
  const ends=[];
  keys.forEach(k=>{const pts=eq.map((r,i)=>r[k]!=null?`${x(i)},${y(r[k])}`:null).filter(Boolean);
   s+=`<polyline fill="none" stroke="${COLORS[k]}" stroke-width="2" ${k==='benchmark'?'stroke-dasharray="5 4"':''} stroke-linejoin="round" points="${pts.join(' ')}"/>`;

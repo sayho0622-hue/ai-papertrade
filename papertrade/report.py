@@ -30,6 +30,39 @@ def _months_positive(rows, key):
     return pos, total
 
 
+def _reports(cfg, eq, decisions, trades, n=40):
+    """판단 시점마다 보고서 한 장씩 만든다 (최신 순)."""
+    by_time = {}
+    for d in decisions:
+        by_time.setdefault(d["time"], {})[d["ai"]] = d
+    eq_by_time = {r["time"]: r for r in eq}
+    times = [r["time"] for r in eq]
+    out = []
+    for i, t in enumerate(times):
+        row = eq_by_time[t]
+        prev = eq_by_time[times[i - 1]] if i else None
+        ais = []
+        for ai, m in MODELS.items():
+            d = by_time.get(t, {}).get(ai)
+            if d is None:
+                continue
+            tr = [{"name": cfg["symbols"].get(x["symbol"], x["symbol"]), "side": x["side"], "krw": x["krw"],
+                   "reason": x.get("reason")} for x in trades if x["time"] == t and x["ai"] == ai]
+            ais.append({"ai": ai, "value": row.get(ai), "delta": (row.get(ai) - prev.get(ai)) if prev and prev.get(ai) else 0,
+                        "view": d.get("market_view"), "strategy": d.get("strategy"), "error": d.get("error"),
+                        "trades": tr})
+        ranking = sorted([a["ai"] for a in ais], key=lambda a: row.get(a, 0), reverse=True)
+        moves = [f"{MODELS[a['ai']]['label']} {x['name']} {'매수' if x['side'] == 'buy' else '매도'} {x['krw']:,}원"
+                 for a in ais for x in a["trades"]]
+        lead = MODELS[ranking[0]]["label"] if ranking else "-"
+        headline = f"1위 {lead} ({row.get(ranking[0], 0):,}원). " if ranking else ""
+        headline += ("거래: " + ", ".join(moves) + ".") if moves else "이번엔 아무도 거래하지 않았어요."
+        out.append({"no": i + 1, "time": t, "headline": headline, "ranking": ranking,
+                    "bench": row["benchmark"], "bench_delta": (row["benchmark"] - prev["benchmark"]) if prev else 0,
+                    "ais": ais})
+    return out[::-1][:n]
+
+
 def summarize(data_dir):
     out = {}
     for market, cfg in MARKETS.items():
@@ -71,6 +104,7 @@ def summarize(data_dir):
             "rows": rows, "equity": eq,
             "latest": {ai: {"time": d["time"], "view": d.get("market_view"), "strategy": d.get("strategy"),
                             "error": d.get("error")} for ai, d in latest.items()},
+            "reports": _reports(cfg, eq, decisions, trades),
             "recent_trades": [{**t, "name": cfg["symbols"].get(t["symbol"], t["symbol"])} for t in trades[-15:]][::-1],
         }
     return out
