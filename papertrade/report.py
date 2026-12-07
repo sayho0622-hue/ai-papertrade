@@ -63,6 +63,27 @@ def _reports(cfg, eq, decisions, trades, n=40):
     return out[::-1][:n]
 
 
+def _daily(eq, trades):
+    """날짜별 마감 성적 (그날 마지막 판단 시점 기준, 최신 순)."""
+    by_day = {}
+    for r in eq:
+        by_day[r["time"][:10]] = r
+    rows, prev = [], None
+    keys = list(MODELS) + ["benchmark"]
+    for day in sorted(by_day):
+        r = by_day[day]
+        row = {"date": day, "cells": {}}
+        for k in keys:
+            v = r.get(k, START_CASH)
+            pv = prev.get(k, START_CASH) if prev else START_CASH
+            row["cells"][k] = {"value": v, "ret": round((v / START_CASH - 1) * 100, 2),
+                               "day": round((v / pv - 1) * 100, 2),
+                               "trades": sum(1 for t in trades if t["time"][:10] == day and t["ai"] == k)}
+        rows.append(row)
+        prev = r
+    return rows[::-1]
+
+
 def summarize(data_dir):
     out = {}
     for market, cfg in MARKETS.items():
@@ -104,6 +125,7 @@ def summarize(data_dir):
             "rows": rows, "equity": eq,
             "latest": {ai: {"time": d["time"], "view": d.get("market_view"), "strategy": d.get("strategy"),
                             "error": d.get("error")} for ai, d in latest.items()},
+            "daily": _daily(eq, trades),
             "reports": _reports(cfg, eq, decisions, trades),
             "recent_trades": [{**t, "name": cfg["symbols"].get(t["symbol"], t["symbol"])} for t in trades[-15:]][::-1],
         }

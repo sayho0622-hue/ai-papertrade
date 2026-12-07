@@ -93,6 +93,10 @@ function show(k){cur=k;document.querySelectorAll('#tabs button').forEach(b=>b.se
   <td class="${cls(r.net_profit_krw)}">${(r.net_profit_krw>0?'+':'')+won(r.net_profit_krw)}</td></tr>`).join('')}
   <tr><td>${esc(m.bench_label)}</td><td class="${cls(m.bench_return_pct)}">${pct(m.bench_return_pct)}</td><td>${m.bench_mdd_pct.toFixed(2)}%</td><td>-</td><td>-</td><td>-</td><td>-</td></tr>
   </table></div><div class="note">최대 하락폭: 가장 높았던 때보다 얼마나 떨어진 적이 있는지. 기준 대비: 그냥 들고 있기보다 몇 %p 더 벌었는지.</div></div>`;
+ const dk=['gpt','claude','gemini','benchmark'];
+ h+=`<div class="card"><h2>날짜별 성적</h2><div class="scroll"><table><tr><th>날짜</th>${dk.map(k=>`<th>${k==='benchmark'?'보유':D.labels[k]}</th>`).join('')}</tr>
+  ${(m.daily||[]).map(r=>`<tr><td>${r.date.slice(5).replace('-','/')}</td>${dk.map(k=>{const c=r.cells[k];return `<td><span class="${cls(c.ret)}">${pct(c.ret)}</span><br><span class="note">${pct(c.day)}${k!=='benchmark'&&c.trades?` · ${c.trades}건`:''}</span></td>`}).join('')}</tr>`).join('')}
+  </table></div><div class="note">위: 시작부터 누적 수익률. 아래: 그날 하루 변화 · 거래 횟수. 보유는 그냥 사서 들고 있기. 하루 마지막 판단 시점 기준이에요.</div></div>`;
  h+=`<div class="card"><h2>판단 보고서</h2><div class="note">하루 4번 판단할 때마다 한 장씩 쌓여요. 눌러서 펼쳐보세요.</div>${(m.reports||[]).map((r,i)=>rep(r,i===0)).join('')}</div>`;
  if(false)h+=`<div class="card"><h2>AI들의 최근 생각</h2>${m.rows.map(r=>{const l=m.latest[r.ai]||{};return `<div class="ai"><b><i class="sw" style="background:${COLORS[r.ai]}"></i>${r.label}</b>
   ${l.error?`<div class="note down">오류: ${esc(l.error)}</div>`:`<div>${esc(l.view)}</div><div class="note">전략: ${esc(l.strategy)}</div>`}</div>`}).join('')}</div>`;
