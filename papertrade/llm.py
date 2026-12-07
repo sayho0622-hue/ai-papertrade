@@ -53,9 +53,9 @@ def build_prompt(market_name, snapshot, account_view, history):
 def _call_openai(model, system, prompt):
     r = requests.post(
         "https://api.openai.com/v1/responses",
-        headers={"Authorization": f"Bearer {os.environ['OPENAI_API_KEY']}"},
+        headers={"Authorization": f"Bearer {os.environ['OPENAI_API_KEY'].strip()}"},
         json={"model": model, "instructions": system, "input": prompt, "max_output_tokens": MAX_TOKENS},
-        timeout=600,
+        timeout=300,
     )
     r.raise_for_status()
     j = r.json()
@@ -67,7 +67,7 @@ def _call_openai(model, system, prompt):
 
 def _call_anthropic(model, system, prompt):
     import anthropic
-    client = anthropic.Anthropic()  # ANTHROPIC_API_KEY 환경변수 사용
+    client = anthropic.Anthropic(api_key=os.environ["ANTHROPIC_API_KEY"].strip(), timeout=300)
     resp = client.beta.messages.create(
         model=model, max_tokens=MAX_TOKENS, system=system,
         output_config={"effort": "medium"},
@@ -83,13 +83,13 @@ def _call_anthropic(model, system, prompt):
 def _call_google(model, system, prompt):
     r = requests.post(
         f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent",
-        headers={"x-goog-api-key": os.environ["GEMINI_API_KEY"]},
+        headers={"x-goog-api-key": os.environ["GEMINI_API_KEY"].strip()},
         json={
             "systemInstruction": {"parts": [{"text": system}]},
             "contents": [{"role": "user", "parts": [{"text": prompt}]}],
             "generationConfig": {"maxOutputTokens": MAX_TOKENS, "responseMimeType": "application/json"},
         },
-        timeout=600,
+        timeout=300,
     )
     r.raise_for_status()
     j = r.json()
@@ -131,7 +131,10 @@ def decide(ai, market_name, snapshot, account_view, history, fake=False):
     else:
         prompt = build_prompt(market_name, snapshot, account_view, history)
         fn = {"openai": _call_openai, "anthropic": _call_anthropic, "google": _call_google}[m["provider"]]
-        text, tin, tout = fn(m["model"], SYSTEM, prompt)
+        try:
+            text, tin, tout = fn(m["model"], SYSTEM, prompt)
+        except (requests.Timeout, requests.ConnectionError):
+            text, tin, tout = fn(m["model"], SYSTEM, prompt)  # 네트워크 문제면 한 번 더 시도
     return parse_decision(text), tin, tout, text
 
 
