@@ -15,6 +15,9 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 def run(market, fake_seed=None, data_dir=None):
     data_dir = data_dir or os.path.join(ROOT, "data")
+    for env in ("OPENAI_API_KEY", "ANTHROPIC_API_KEY", "GEMINI_API_KEY"):  # 키 모양만 확인 (내용은 출력 안 함)
+        v = os.environ.get(env, "").strip()
+        print(f"{env}: {'없음' if not v else v[:7] + '... (' + str(len(v)) + '자)'}")
     fake = fake_seed is not None
     if not fake and not any(llm.key_present(ai) for ai in MODELS):
         print("API 키가 하나도 없어서 실행하지 않음 (키를 넣으면 그때부터 실험 시작)")
