@@ -1,0 +1,31 @@
+{
+ "started": "2026-12-07T18:39+09:00",
+ "accounts": {
+  "gpt": {
+   "cash": 1000000,
+   "holdings": {},
+   "cost_usd": 0.0,
+   "calls": 0,
+   "errors": 0
+  },
+  "claude": {
+   "cash": 1000000,
+   "holdings": {},
+   "cost_usd": 0.0,
+   "calls": 0,
+   "errors": 0
+  },
+  "gemini": {
+   "cash": 1000000,
+   "holdings": {},
+   "cost_usd": 0.0,
+   "calls": 0,
+   "errors": 0
+  }
+ },
+ "benchmark": {
+  "symbol": "069500.KS",
+  "qty": 12,
+  "cash": 17751.564832000062
+ }
+}
