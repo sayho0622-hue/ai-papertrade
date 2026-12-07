@@ -87,7 +87,7 @@ def build(data_dir=None):
     with open(os.path.join(ROOT, "docs", "index.html"), "w") as f:
         f.write(tpl.replace("/*DATA*/null", payload))
     # 텍스트 요약표
-    lines = ["# AI 모의투자 결과", "", f"업데이트: {dt.datetime.now().strftime('%Y-%m-%d %H:%M')}", ""]
+    lines = ["# AI 모의투자 결과", "", f"업데이트: {dt.datetime.now(dt.timezone(dt.timedelta(hours=9))).strftime('%Y-%m-%d %H:%M')}", ""]
     for market, m in s.items():
         lines += [f"## {m['name']} (시작 {m['started']})", "",
                   "| 순위 | AI | 평가액 | 수익률 | 최대 하락폭 | 기준 대비 | 거래 수 | AI 사용료 | 사용료 뺀 손익 |",

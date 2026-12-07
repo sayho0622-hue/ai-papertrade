@@ -16,6 +16,9 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 def run(market, fake_seed=None, data_dir=None):
     data_dir = data_dir or os.path.join(ROOT, "data")
     fake = fake_seed is not None
+    if not fake and not any(llm.key_present(ai) for ai in MODELS):
+        print("API 키가 하나도 없어서 실행하지 않음 (키를 넣으면 그때부터 실험 시작)")
+        return
     snap = data.fetch(market, fake_seed)
     if not snap["market_open"]:
         print(f"{market}: 오늘은 장이 열리지 않아 건너뜀")
