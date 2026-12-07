@@ -1,0 +1,64 @@
+"""한 번 실행 = 한 번의 판단 시점.
+사용법: python -m papertrade.run coin      (실제 시세 + 키가 있는 AI만)
+        python -m papertrade.run stock
+        python -m papertrade.run coin --fake 3   (테스트: 가짜 시세 + 가짜 AI)"""
+import argparse
+import os
+import traceback
+
+from . import data, llm, report
+from .config import MARKETS, MODELS, USD_KRW
+from .engine import Book
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+
+def run(market, fake_seed=None, data_dir=None):
+    data_dir = data_dir or os.path.join(ROOT, "data")
+    fake = fake_seed is not None
+    snap = data.fetch(market, fake_seed)
+    if not snap["market_open"]:
+        print(f"{market}: 오늘은 장이 열리지 않아 건너뜀")
+        return
+    prices = {s: v["price"] for s, v in snap["symbols"].items()}
+    book = Book(data_dir, market)
+    book.start_benchmark(prices, snap["time"])
+    for ai, m in MODELS.items():
+        if not fake and not llm.key_present(ai):
+            print(f"{ai}: API 키가 없어 건너뜀")
+            continue
+        acc = book.state["accounts"][ai]
+        row = {"time": snap["time"], "ai": ai, "model": m["model"]}
+        try:
+            d, tin, tout, raw = llm.decide(ai, MARKETS[market]["name"], snap, book.view(ai, prices),
+                                           book.history(ai), fake=fake)
+            cost = (tin * m["price_in"] + tout * m["price_out"]) / 1e6
+            acc["cost_usd"] = round(acc["cost_usd"] + cost, 6)
+            acc["calls"] += 1
+            filled, rejected = book.execute(ai, d, prices, snap["time"])
+            row.update({"market_view": d.get("market_view"), "strategy": d.get("strategy"),
+                        "orders": d.get("orders"), "filled": len(filled), "rejected": rejected,
+                        "tokens_in": tin, "tokens_out": tout, "cost_krw": round(cost * USD_KRW, 1)})
+        except Exception as e:  # 한 AI가 실패해도 다른 AI는 계속 진행
+            acc["errors"] += 1
+            row.update({"error": f"{type(e).__name__}: {e}"})
+            traceback.print_exc()
+        row["value_after"] = round(book.value(ai, prices))
+        book.log_decision(row)
+        print(f"{ai}: {row.get('error') or str(row['filled']) + '건 체결'} / 평가액 {row['value_after']:,}원")
+    book.log_equity(snap["time"], prices)
+    book.save()
+    report.build(data_dir)
+
+
+def main():
+    p = argparse.ArgumentParser()
+    p.add_argument("market", choices=list(MARKETS))
+    p.add_argument("--fake", type=int, default=None, help="테스트용 가짜 시세 번호")
+    p.add_argument("--data-dir", default=None)
+    a = p.parse_args()
+    run(a.market, a.fake, a.data_dir)
+
+
+if __name__ == "__main__":
+    main()

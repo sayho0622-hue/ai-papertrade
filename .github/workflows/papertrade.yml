@@ -1,0 +1,47 @@
+# 하루 4번 자동 실행 (GitHub 서버에서 무료로 돌아감, 노트북 꺼져 있어도 됨)
+# 시간은 UTC 기준. 한국시간 = UTC + 9시간. GitHub 사정으로 몇 분~수십 분 늦게 시작될 수 있음.
+name: papertrade
+on:
+  schedule:
+    - cron: "0 18,0,6,12 * * *"      # 코인: 한국시간 03시, 09시, 15시, 21시
+    - cron: "30 0,2,4 * * 1-5"       # 주식: 한국시간 평일 09:30, 11:30, 13:30
+    - cron: "0 6 * * 1-5"            # 주식: 한국시간 평일 15:00
+  workflow_dispatch:
+    inputs:
+      market:
+        description: "coin 또는 stock"
+        default: coin
+concurrency:
+  group: papertrade
+  cancel-in-progress: false
+permissions:
+  contents: write
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - name: 시장 고르기
+        id: pick
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then echo "market=${{ inputs.market }}" >> $GITHUB_OUTPUT
+          elif [ "${{ github.event.schedule }}" = "0 18,0,6,12 * * *" ]; then echo "market=coin" >> $GITHUB_OUTPUT
+          else echo "market=stock" >> $GITHUB_OUTPUT; fi
+      - name: 모의투자 실행
+        env:
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: python -m papertrade.run ${{ steps.pick.outputs.market }}
+      - name: 결과 저장
+        run: |
+          git config user.name "papertrade-bot"
+          git config user.email "papertrade-bot@users.noreply.github.com"
+          git add data docs RESULTS.md
+          git diff --cached --quiet || git commit -m "모의투자 기록 ${{ steps.pick.outputs.market }} $(TZ=Asia/Seoul date '+%Y-%m-%d %H:%M')"
+          git pull --rebase && git push
