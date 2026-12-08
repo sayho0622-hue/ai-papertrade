@@ -56,6 +56,7 @@ def run(market, fake_seed=None, data_dir=None):
     book.save()
     report.build(data_dir)
     export.write(data_dir=data_dir)
+    export.write_runs(data_dir=data_dir)
 
 
 def main():

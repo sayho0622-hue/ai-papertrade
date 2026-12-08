@@ -73,6 +73,59 @@ def build(data_dir=None):
     return rows
 
 
+def _qty(q, fractional):
+    return f"{q:.6g}개" if fractional else f"{int(round(q))}주"
+
+
+def _err(e):
+    if "503" in e or "529" in e or "overloaded" in e.lower():
+        return "AI 회사 서버가 바빠서 이번 회차는 쉬었어요"
+    if "Timeout" in e:
+        return "AI 답이 너무 늦어서 이번 회차는 쉬었어요"
+    return "오류로 이번 회차는 쉬었어요"
+
+
+def build_runs(data_dir=None):
+    """회차별 기록: AI가 언제, 뭘 사고팔았고, 왜 그랬는지"""
+    data_dir = data_dir or os.path.join(ROOT, "data")
+    rows = []
+    for market, cfg in MARKETS.items():
+        book = Book(data_dir, market)
+        trades = book.read_jsonl("trades.jsonl")
+        for d in book.read_jsonl("decisions.jsonl"):
+            k, t = d["ai"], d["time"]
+            mine = [x for x in trades if x["ai"] == k and x["time"] == t]
+            parts = [
+                f"{cfg['symbols'].get(x['symbol'], x['symbol'])} {_qty(x['qty'], cfg['fractional'])} "
+                f"{'매수' if x['side'] == 'buy' else '매도'} ({round(x['krw']):,}원)"
+                for x in mine
+            ]
+            v = d.get("value_after") or START_CASH
+            rows.append({
+                "key": f"{market}|{t}|{k}",
+                "market": market, "time": t,
+                "when": t[5:10].replace("-", "/") + " " + t[11:16],
+                "ai": k, "ai_name": MODELS[k]["label"],
+                "value_after": round(v),
+                "total_return_pct": round((v / START_CASH - 1) * 100, 2),
+                "trade_count": len(mine),
+                "trades_text": ", ".join(parts) if parts else ("" if d.get("error") else "사고판 것 없음 (지켜보기)"),
+                "market_view": "" if d.get("error") else (d.get("market_view") or ""),
+                "strategy": "" if d.get("error") else (d.get("strategy") or ""),
+                "error": _err(d["error"]) if d.get("error") else "",
+                "cost_krw": d.get("cost_krw") or 0,
+            })
+    rows.sort(key=lambda r: (r["time"], r["market"]), reverse=True)
+    return rows
+
+
+def write_runs(out=None, data_dir=None):
+    out = out or os.path.join(ROOT, "docs", "runs.json")
+    with open(out, "w") as f:
+        json.dump(build_runs(data_dir), f, ensure_ascii=False)
+    return out
+
+
 def write(out=None, data_dir=None):
     out = out or os.path.join(ROOT, "docs", "periods.json")
     with open(out, "w") as f:
@@ -82,3 +135,4 @@ def write(out=None, data_dir=None):
 
 if __name__ == "__main__":
     print(write(sys.argv[1] if len(sys.argv) > 1 else None))
+    print(write_runs(sys.argv[2] if len(sys.argv) > 2 else None))
