@@ -4,6 +4,7 @@ import os
 import random
 import re
 
+import time
 import requests
 
 from .config import MAX_TOKENS, MODELS
@@ -158,10 +159,16 @@ def decide(ai, market_name, snapshot, account_view, history, fake=False):
     else:
         prompt = build_prompt(market_name, snapshot, account_view, history)
         fn = {"openai": _call_openai, "anthropic": _call_anthropic, "google": _call_google}[m["provider"]]
-        try:
-            text, tin, tout = fn(m["model"], SYSTEM, prompt)
-        except (requests.Timeout, requests.ConnectionError):
-            text, tin, tout = fn(m["model"], SYSTEM, prompt)  # 네트워크 문제면 한 번 더 시도
+        for attempt in range(3):  # 네트워크 문제나 서버 혼잡(5xx/429)이면 잠깐 쉬고 다시 시도
+            try:
+                text, tin, tout = fn(m["model"], SYSTEM, prompt)
+                break
+            except (requests.Timeout, requests.ConnectionError, requests.HTTPError) as e:
+                code = getattr(getattr(e, "response", None), "status_code", None)
+                retryable = code is None or code == 429 or code >= 500
+                if attempt == 2 or not retryable:
+                    raise
+                time.sleep(30 * (attempt + 1))
     return parse_decision(text), tin, tout, text
 
 
