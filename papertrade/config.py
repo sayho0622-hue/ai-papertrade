@@ -7,7 +7,9 @@ START_CASH = 1_000_000  # AI마다, 시장마다 가상 투자금 (원)
 MODELS = {
     "gpt": {"provider": "openai", "model": "gpt-6.2-sol", "price_in": 2.0, "price_out": 10.0, "label": "GPT"},
     "claude": {"provider": "anthropic", "model": "claude-sonnet-5-5", "price_in": 2.0, "price_out": 10.0, "label": "Claude"},
-    "gemini": {"provider": "google", "model": "gemini-3.5-flash", "price_in": 1.5, "price_out": 9.0, "label": "Gemini"},
+    "gemini": {"provider": "google", "model": "gemini-3.5-flash", "price_in": 1.5, "price_out": 9.0, "label": "Gemini",
+               # 3.5 Flash 서버가 계속 바쁘면 같은 Flash 급 최신 모델로 대신 답하게 함
+               "fallbacks": ["gemini-3.6-flash", "gemini-3.8-flash"]},
 }
 
 USD_KRW = 1400  # AI 사용료 원화 환산용 대략 환율

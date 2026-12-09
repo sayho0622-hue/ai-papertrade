@@ -38,6 +38,7 @@ def run(market, fake_seed=None, data_dir=None):
         try:
             d, tin, tout, raw = llm.decide(ai, MARKETS[market]["name"], snap, book.view(ai, prices),
                                            book.history(ai), fake=fake)
+            row["model"] = llm.LAST_MODEL or m["model"]
             cost = (tin * m["price_in"] + tout * m["price_out"]) / 1e6
             acc["cost_usd"] = round(acc["cost_usd"] + cost, 6)
             acc["calls"] += 1

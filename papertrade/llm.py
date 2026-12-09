@@ -151,24 +151,39 @@ def parse_decision(text):
     return d
 
 
+LAST_MODEL = None
+
+
 def decide(ai, market_name, snapshot, account_view, history, fake=False):
-    """반환: (결정 dict, 입력토큰, 출력토큰, 원문)"""
+    """반환: (결정 dict, 입력토큰, 출력토큰, 원문). 실제로 답한 모델은 LAST_MODEL에 남김"""
+    global LAST_MODEL
     m = MODELS[ai]
     if fake:
         text, tin, tout = _call_fake(ai, snapshot, account_view)
+        LAST_MODEL = m["model"]
     else:
         prompt = build_prompt(market_name, snapshot, account_view, history)
         fn = {"openai": _call_openai, "anthropic": _call_anthropic, "google": _call_google}[m["provider"]]
-        for attempt in range(5):  # 네트워크 문제나 서버 혼잡(5xx/429)이면 잠깐 쉬고 다시 시도
-            try:
-                text, tin, tout = fn(m["model"], SYSTEM, prompt)
-                break
-            except (requests.Timeout, requests.ConnectionError, requests.HTTPError) as e:
-                code = getattr(getattr(e, "response", None), "status_code", None)
-                retryable = code is None or code == 429 or code >= 500
-                if attempt == 4 or not retryable:
-                    raise
-                time.sleep(60 * (attempt + 1))
+        models = [m["model"]] + list(m.get("fallbacks", []))
+        last_err = None
+        for mi, model in enumerate(models):
+            # 기본 모델은 혼잡하면 최대 5번(약 10분) 다시 시도. 대체 모델이 있으면 2번만 해 보고 넘어감
+            tries = 5 if len(models) == 1 else (2 if mi < len(models) - 1 else 3)
+            for attempt in range(tries):
+                try:
+                    text, tin, tout = fn(model, SYSTEM, prompt)
+                    LAST_MODEL = model
+                    return parse_decision(text), tin, tout, text
+                except (requests.Timeout, requests.ConnectionError, requests.HTTPError) as e:
+                    last_err = e
+                    code = getattr(getattr(e, "response", None), "status_code", None)
+                    retryable = code is None or code == 429 or code >= 500
+                    if not retryable:
+                        break  # 이 모델은 안 됨(예: 404) → 다음 대체 모델
+                    if attempt < tries - 1:
+                        time.sleep(60 * (attempt + 1))
+            print(f"{ai}: {model} 실패 ({last_err}), 다음 모델 시도" if mi < len(models) - 1 else f"{ai}: {model} 실패")
+        raise last_err
     return parse_decision(text), tin, tout, text
 
 

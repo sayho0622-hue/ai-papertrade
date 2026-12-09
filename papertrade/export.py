@@ -114,6 +114,8 @@ def build_runs(data_dir=None):
                 "total_return_pct": round((v / START_CASH - 1) * 100, 2),
                 "trade_count": len(mine),
                 "trades_text": ", ".join(parts) if parts else ("" if d.get("error") else "사고판 것 없음 (지켜보기)"),
+                "model_note": (f"기본 모델이 바빠서 {d['model']}가 대신 답했어요"
+                               if d.get("model") and not d.get("error") and d["model"] != MODELS[k]["model"] else ""),
                 "trade_reasons": "\n".join(reasons),
                 "market_view": "" if d.get("error") else (d.get("market_view") or ""),
                 "strategy": "" if d.get("error") else (d.get("strategy") or ""),
