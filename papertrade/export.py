@@ -100,6 +100,10 @@ def build_runs(data_dir=None):
                 f"{'매수' if x['side'] == 'buy' else '매도'} ({round(x['krw']):,}원)"
                 for x in mine
             ]
+            reasons = [
+                f"{p}: {(x.get('reason') or '').strip() or '이유를 남기지 않았어요'}"
+                for p, x in zip(parts, mine)
+            ]
             v = d.get("value_after") or START_CASH
             rows.append({
                 "key": f"{market}|{t}|{k}",
@@ -110,6 +114,7 @@ def build_runs(data_dir=None):
                 "total_return_pct": round((v / START_CASH - 1) * 100, 2),
                 "trade_count": len(mine),
                 "trades_text": ", ".join(parts) if parts else ("" if d.get("error") else "사고판 것 없음 (지켜보기)"),
+                "trade_reasons": "\n".join(reasons),
                 "market_view": "" if d.get("error") else (d.get("market_view") or ""),
                 "strategy": "" if d.get("error") else (d.get("strategy") or ""),
                 "error": _err(d["error"]) if d.get("error") else "",
