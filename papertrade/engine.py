@@ -117,7 +117,10 @@ class Book:
                     qty = math.floor(qty)
                 cost = qty * fill * (1 + c["buy_fee"])
                 if qty <= 0 or cost > a["cash"] + 1e-6:
-                    rejected.append({**o, "why": "현금 부족 또는 금액이 너무 작음"})
+                    one = fill * (1 + c["buy_fee"])
+                    why = (f"주문 금액({round(amt):,}원)이 1주 가격({round(one):,}원)보다 적어서 못 샀어요"
+                           if not c["fractional"] and amt < one else "현금이 모자라서 못 샀어요")
+                    rejected.append({**o, "why": why})
                     continue
                 prev = a["holdings"].get(s, 0)
                 prev_cost = a["avg_cost"].get(s, fill) * prev

@@ -23,6 +23,10 @@ def run(market, fake_seed=None, data_dir=None):
         print("API 키가 하나도 없어서 실행하지 않음 (키를 넣으면 그때부터 실험 시작)")
         return
     snap = data.fetch(market, fake_seed)
+    t = snap["time"][11:16]
+    if market == "stock" and fake_seed is None and not ("09:00" <= t <= "15:25"):
+        print(f"stock: 지금({t})은 정규장 시간이 아니라 건너뜀 (장 마감 뒤 가격으로 사는 일 방지)")
+        return
     if not snap["market_open"]:
         print(f"{market}: 오늘은 장이 열리지 않아 건너뜀")
         return

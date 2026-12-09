@@ -47,7 +47,9 @@ def build_prompt(market_name, snapshot, account_view, history):
         f"## 내 지난 판단 기록 (최근 순)\n{json.dumps(history, ensure_ascii=False)}\n\n"
         f"## 종목 시세 (price=현재가, chg=등락률%, volume_vs_20d_avg=최근 20일 평균 대비 거래대금 배수, recent_closes=최근 일별 종가)\n"
         f"{json.dumps(snapshot['symbols'], ensure_ascii=False)}\n\n"
-        "이번 판단을 JSON으로 답하라."
+        + ("주의: 주식은 1주 단위로만 살 수 있다. amount_krw가 1주 가격(수수료·체결가 차이 0.1% 포함)보다 작으면 "
+           "체결되지 않으니, 사려면 1주 가격보다 넉넉하게 잡아라.\n\n" if market_name == "주식" else "")
+        + "이번 판단을 JSON으로 답하라."
     )
 
 

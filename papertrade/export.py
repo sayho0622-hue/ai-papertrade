@@ -104,6 +104,13 @@ def build_runs(data_dir=None):
                 f"{p}: {(x.get('reason') or '').strip() or '이유를 남기지 않았어요'}"
                 for p, x in zip(parts, mine)
             ]
+            for o in d.get("rejected") or []:
+                nm = cfg["symbols"].get(o.get("symbol"), o.get("symbol"))
+                act = "매수" if o.get("action") == "buy" else "매도"
+                why = o.get("why") or "조건이 맞지 않아 못 했어요"
+                if "현금 부족 또는" in why:  # 예전 기록의 애매한 문구
+                    why = "금액이 1주 가격보다 적거나 현금이 모자라서 못 했어요"
+                reasons.append(f"❌ {nm} {act} 실패 — {why}: {(o.get('reason') or '').strip()}")
             v = d.get("value_after") or START_CASH
             rows.append({
                 "key": f"{market}|{t}|{k}",
