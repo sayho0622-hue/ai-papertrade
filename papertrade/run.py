@@ -13,8 +13,26 @@ from .engine import Book
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 
-def run(market, fake_seed=None, data_dir=None):
+def failed_last_run(market, data_dir=None):
+    """가장 최근 회차에서 쉰 AI 목록과 그 회차 시각"""
+    book = Book(data_dir or os.path.join(ROOT, "data"), market)
+    rows = book.read_jsonl("decisions.jsonl")
+    if not rows:
+        return None, []
+    last = max(r["time"] for r in rows)
+    return last, [r["ai"] for r in rows if r["time"] == last and r.get("error") and not r.get("makeup_of")]
+
+
+def run(market, fake_seed=None, data_dir=None, makeup=False):
+    """makeup=True면 바로 전 회차에 쉰 AI만 다시 돌린다(보충 실행)."""
     data_dir = data_dir or os.path.join(ROOT, "data")
+    only, makeup_of = None, None
+    if makeup:
+        makeup_of, only = failed_last_run(market, data_dir)
+        if not only:
+            print("보충할 AI 없음")
+            return
+        print(f"보충 실행: {makeup_of} 회차에 쉰 {only}")
     for env in ("OPENAI_API_KEY", "ANTHROPIC_API_KEY", "GEMINI_API_KEY"):  # 키 모양만 확인 (내용은 출력 안 함)
         v = os.environ.get(env, "").strip()
         print(f"{env}: {'없음' if not v else v[:7] + '... (' + str(len(v)) + '자)'}")
@@ -34,11 +52,15 @@ def run(market, fake_seed=None, data_dir=None):
     book = Book(data_dir, market)
     book.start_benchmark(prices, snap["time"])
     for ai, m in MODELS.items():
+        if only is not None and ai not in only:
+            continue
         if not fake and not llm.key_present(ai):
             print(f"{ai}: API 키가 없어 건너뜀")
             continue
         acc = book.state["accounts"][ai]
         row = {"time": snap["time"], "ai": ai, "model": m["model"]}
+        if makeup_of:
+            row["makeup_of"] = makeup_of
         try:
             d, tin, tout, raw = llm.decide(ai, MARKETS[market]["name"], snap, book.view(ai, prices),
                                            book.history(ai), fake=fake)
@@ -69,8 +91,13 @@ def main():
     p.add_argument("market", choices=list(MARKETS))
     p.add_argument("--fake", type=int, default=None, help="테스트용 가짜 시세 번호")
     p.add_argument("--data-dir", default=None)
+    p.add_argument("--makeup", action="store_true", help="바로 전 회차에 쉰 AI만 다시 실행")
+    p.add_argument("--any-failed", action="store_true", help="바로 전 회차에 쉰 AI가 있으면 1, 없으면 0 출력")
     a = p.parse_args()
-    run(a.market, a.fake, a.data_dir)
+    if a.any_failed:
+        print(1 if failed_last_run(a.market, a.data_dir)[1] else 0)
+        return
+    run(a.market, a.fake, a.data_dir, makeup=a.makeup)
 
 
 if __name__ == "__main__":

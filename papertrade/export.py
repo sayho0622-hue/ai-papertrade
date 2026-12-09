@@ -92,7 +92,9 @@ def build_runs(data_dir=None):
     for market, cfg in MARKETS.items():
         book = Book(data_dir, market)
         trades = book.read_jsonl("trades.jsonl")
-        for d in book.read_jsonl("decisions.jsonl"):
+        decs = book.read_jsonl("decisions.jsonl")
+        fixed = {(d["ai"], d["makeup_of"]): d["time"] for d in decs if d.get("makeup_of") and not d.get("error")}
+        for d in decs:
             k, t = d["ai"], d["time"]
             mine = [x for x in trades if x["ai"] == k and x["time"] == t]
             parts = [
@@ -115,7 +117,7 @@ def build_runs(data_dir=None):
             rows.append({
                 "key": f"{market}|{t}|{k}",
                 "market": market, "time": t,
-                "when": t[5:10].replace("-", "/") + " " + t[11:16],
+                "when": t[5:10].replace("-", "/") + " " + t[11:16] + (" (보충)" if d.get("makeup_of") else ""),
                 "ai": k, "ai_name": MODELS[k]["label"],
                 "value_after": round(v),
                 "total_return_pct": round((v / START_CASH - 1) * 100, 2),
@@ -126,7 +128,10 @@ def build_runs(data_dir=None):
                 "trade_reasons": "\n".join(reasons),
                 "market_view": "" if d.get("error") else (d.get("market_view") or ""),
                 "strategy": "" if d.get("error") else (d.get("strategy") or ""),
-                "error": _err(d["error"]) if d.get("error") else "",
+                "error": (_err(d["error"]) + (f" → {fixed[(k, t)][11:16]}에 보충 실행으로 다시 했어요" if (k, t) in fixed else ""))
+                         if d.get("error") else "",
+                "recovered": (k, t) in fixed,
+                "makeup": bool(d.get("makeup_of")),
                 "cost_krw": d.get("cost_krw") or 0,
             })
     rows.sort(key=lambda r: (r["time"], r["market"]), reverse=True)
