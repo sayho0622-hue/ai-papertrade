@@ -7,7 +7,7 @@ import os
 import traceback
 
 from . import data, export, llm, report
-from .config import MARKETS, MODELS, USD_KRW
+from .config import MARKETS, MODELS, TEAM, USD_KRW
 from .engine import Book
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -21,6 +21,68 @@ def failed_last_run(market, data_dir=None):
         return None, []
     last = max(r["time"] for r in rows)
     return last, [r["ai"] for r in rows if r["time"] == last and r.get("error") and not r.get("makeup_of")]
+
+
+def meeting(book, market, snap, prices, fake, makeup_of=None):
+    """합동팀 회의: ① 세 AI의 이번 회차 의견 → ② 반대·검증(돌아가며) → ③ 의장 결정(돌아가며) → 합동 계좌에서 매매"""
+    name = MARKETS[market]["name"]
+    decs = book.read_jsonl("decisions.jsonl")
+    src_time = makeup_of or snap["time"]
+    ops = [d for d in decs if d["time"] == src_time and d["ai"] in MODELS and not d.get("error")]
+    if makeup_of:  # 보충 실행에서 개인 의견도 새로 받았으면 그것도 포함
+        ops += [d for d in decs if d["time"] == snap["time"] and d["ai"] in MODELS and not d.get("error")
+                and d["ai"] not in {o["ai"] for o in ops}]
+    opinions = [{"ai": d["ai"], "name": MODELS[d["ai"]]["label"], "market_view": d.get("market_view"),
+                 "orders": d.get("orders"), "strategy": d.get("strategy")} for d in ops]
+    row = {"time": snap["time"], "ai": TEAM, "model": "meeting"}
+    if makeup_of:
+        row["makeup_of"] = makeup_of
+    acc = book.state["accounts"][TEAM]
+    avail = [a for a in MODELS if fake or llm.key_present(a)]
+    n = sum(1 for d in decs if d["ai"] == TEAM)  # 지금까지 회의 수 → 역할 돌리기
+    order = list(MODELS)
+    critic = order[n % 3]
+    chair_ai = order[(n + 1) % 3]
+    if critic not in avail or chair_ai not in avail or chair_ai == critic:
+        pool = [a for a in order if a in avail]
+        critic, chair_ai = (pool + pool)[n % max(1, len(pool))], (pool + pool)[(n % max(1, len(pool))) + 1]
+    row.update({"critic": critic, "chair": chair_ai,
+                "opinions_from": [o["ai"] for o in opinions]})
+    cost = 0.0
+    try:
+        if len(opinions) < 2:
+            raise RuntimeError(f"의견이 {len(opinions)}개뿐이라 회의를 열지 않음")
+        if not book.state.get("team_started"):
+            book.state["team_started"] = snap["time"]
+        try:
+            crit, tin, tout = llm.critique(critic, name, snap, opinions, fake=fake)
+            m = MODELS[critic]
+            c1 = (tin * m["price_in"] + tout * m["price_out"]) / 1e6
+            cost += c1
+            row["critique"] = crit
+            row["critic_model"] = llm.LAST_MODEL
+        except Exception as e:  # 검증이 실패해도 의장은 결정하되, 실패 사실을 남김
+            row["critique"] = {"checks": [], "risks": "", "summary": f"검증 실패: {type(e).__name__}"}
+            row["critic_error"] = f"{type(e).__name__}: {e}"
+            traceback.print_exc()
+        d, tin, tout = llm.chair(chair_ai, name, snap, book.view(TEAM, prices), book.history(TEAM),
+                                 opinions, critic, row["critique"], fake=fake)
+        m = MODELS[chair_ai]
+        cost += (tin * m["price_in"] + tout * m["price_out"]) / 1e6
+        row["chair_model"] = llm.LAST_MODEL
+        acc["calls"] += 1
+        filled, rejected = book.execute(TEAM, d, prices, snap["time"])
+        row.update({"market_view": d.get("market_view"), "strategy": d.get("strategy"), "adopted": d.get("adopted"),
+                    "orders": d.get("orders"), "filled": len(filled), "rejected": rejected})
+    except Exception as e:
+        acc["errors"] += 1
+        row["error"] = f"{type(e).__name__}: {e}"
+        traceback.print_exc()
+    acc["cost_usd"] = round(acc["cost_usd"] + cost, 6)
+    row["cost_krw"] = round(cost * USD_KRW, 1)
+    row["value_after"] = round(book.value(TEAM, prices))
+    book.log_decision(row)
+    print(f"team (검증 {critic}, 의장 {chair_ai}): {row.get('error') or str(row.get('filled')) + '건 체결'} / 평가액 {row['value_after']:,}원")
 
 
 def run(market, fake_seed=None, data_dir=None, makeup=False):
@@ -79,6 +141,8 @@ def run(market, fake_seed=None, data_dir=None, makeup=False):
         row["value_after"] = round(book.value(ai, prices))
         book.log_decision(row)
         print(f"{ai}: {row.get('error') or str(row['filled']) + '건 체결'} / 평가액 {row['value_after']:,}원")
+    if only is None or TEAM in only:
+        meeting(book, market, snap, prices, fake, makeup_of)
     book.log_equity(snap["time"], prices)
     book.save()
     report.build(data_dir)

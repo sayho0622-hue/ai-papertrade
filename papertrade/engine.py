@@ -4,7 +4,7 @@ import json
 import math
 import os
 
-from .config import MARKETS, MODELS, START_CASH
+from .config import MARKETS, MODELS, START_CASH, TEAM
 
 
 class Book:
@@ -19,7 +19,7 @@ class Book:
                 self.state = json.load(f)
         else:
             self.state = {"started": None, "accounts": {}, "benchmark": None}
-        for ai in MODELS:
+        for ai in list(MODELS) + [TEAM]:
             self.state["accounts"].setdefault(ai, {"cash": START_CASH, "holdings": {}, "cost_usd": 0.0,
                                                    "calls": 0, "errors": 0})
 
@@ -143,5 +143,7 @@ class Book:
         row = {"time": time, "benchmark": round(self.benchmark_value(prices))}
         for ai in MODELS:
             row[ai] = round(self.value(ai, prices))
+        if self.state.get("team_started"):
+            row[TEAM] = round(self.value(TEAM, prices))
         self._append("equity.jsonl", row)
         return row

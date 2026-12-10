@@ -47,3 +47,7 @@ MARKETS = {
 }
 
 MAX_TOKENS = 16000
+
+# 합동팀: 세 AI가 회의(의견 → 반대·검증 → 의장 결정)해서 운용하는 4번째 선수
+TEAM = "team"
+TEAM_LABEL = "합동"
