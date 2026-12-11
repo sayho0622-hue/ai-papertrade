@@ -3,11 +3,13 @@
         python -m papertrade.run stock
         python -m papertrade.run coin --fake 3   (테스트: 가짜 시세 + 가짜 AI)"""
 import argparse
+from datetime import datetime
+from zoneinfo import ZoneInfo
 import os
 import traceback
 
 from . import data, export, llm, report
-from .config import MARKETS, MODELS, TEAM, USD_KRW
+from .config import MARKETS, MODELS, STOCK_LAST_ENTRY, STOCK_SLOTS, TEAM, USD_KRW
 from .engine import Book
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -21,6 +23,22 @@ def failed_last_run(market, data_dir=None):
         return None, []
     last = max(r["time"] for r in rows)
     return last, [r["ai"] for r in rows if r["time"] == last and r.get("error") and not r.get("makeup_of")]
+
+
+def due_slot(market, now_iso, data_dir=None):
+    """주식 회차표 확인: 지금 해야 할 회차 이름을 돌려주고, 없으면 None.
+    가장 최근에 지난 회차를 오늘 아직 안 했을 때만 실행(늦게 깨어나 두 회차가 밀려도 한 번만)."""
+    day, hm = now_iso[:10], now_iso[11:16]
+    if hm > STOCK_LAST_ENTRY:
+        return None
+    passed = [s for s in STOCK_SLOTS if s <= hm]
+    if not passed:
+        return None
+    slot = passed[-1]
+    book = Book(data_dir or os.path.join(ROOT, "data"), market)
+    done = any(r["time"][:10] == day and r["time"][11:16] >= slot and not r.get("makeup_of")
+               for r in book.read_jsonl("decisions.jsonl"))
+    return None if done else slot
 
 
 def meeting(book, market, snap, prices, fake, makeup_of=None):
@@ -85,9 +103,17 @@ def meeting(book, market, snap, prices, fake, makeup_of=None):
     print(f"team (검증 {critic}, 의장 {chair_ai}): {row.get('error') or str(row.get('filled')) + '건 체결'} / 평가액 {row['value_after']:,}원")
 
 
-def run(market, fake_seed=None, data_dir=None, makeup=False):
-    """makeup=True면 바로 전 회차에 쉰 AI만 다시 돌린다(보충 실행)."""
+def run(market, fake_seed=None, data_dir=None, makeup=False, force=False, now_iso=None):
+    """makeup=True면 바로 전 회차에 쉰 AI만 다시 돌린다(보충 실행).
+    주식은 회차표(STOCK_SLOTS)에 따라 할 회차가 있을 때만 실행한다(force=True면 무시)."""
     data_dir = data_dir or os.path.join(ROOT, "data")
+    if market == "stock" and fake_seed is None and not makeup and not force:
+        now_iso = now_iso or datetime.now(ZoneInfo("Asia/Seoul")).strftime("%Y-%m-%dT%H:%M")
+        slot = due_slot(market, now_iso, data_dir)
+        if not slot:
+            print(f"stock: 지금({now_iso[11:16]})은 할 회차가 없음 (회차표 {STOCK_SLOTS}, 이미 했거나 아직 이름)")
+            return
+        print(f"stock: {slot} 회차 실행")
     only, makeup_of = None, None
     if makeup:
         makeup_of, only = failed_last_run(market, data_dir)
@@ -156,12 +182,13 @@ def main():
     p.add_argument("--fake", type=int, default=None, help="테스트용 가짜 시세 번호")
     p.add_argument("--data-dir", default=None)
     p.add_argument("--makeup", action="store_true", help="바로 전 회차에 쉰 AI만 다시 실행")
+    p.add_argument("--force", action="store_true", help="주식 회차표를 무시하고 지금 바로 실행(수동 실행용)")
     p.add_argument("--any-failed", action="store_true", help="바로 전 회차에 쉰 AI가 있으면 1, 없으면 0 출력")
     a = p.parse_args()
     if a.any_failed:
         print(1 if failed_last_run(a.market, a.data_dir)[1] else 0)
         return
-    run(a.market, a.fake, a.data_dir, makeup=a.makeup)
+    run(a.market, a.fake, a.data_dir, makeup=a.makeup, force=a.force)
 
 
 if __name__ == "__main__":

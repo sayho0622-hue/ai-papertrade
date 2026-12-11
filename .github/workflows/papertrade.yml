@@ -1,20 +1,22 @@
-# 하루 4번 자동 실행 (GitHub 서버에서 무료로 돌아감, 노트북 꺼져 있어도 됨)
+# 자동 실행: 코인 하루 4번, 주식 평일 4번(회차표) — GitHub 서버에서 무료로 돌아감, 노트북 꺼져 있어도 됨
 # 시간은 UTC 기준. 한국시간 = UTC + 9시간. GitHub 사정으로 몇 분~수십 분 늦게 시작될 수 있음.
 name: papertrade
 on:
   schedule:
     # GitHub 예약 실행은 보통 1시간쯤 늦게 시작해서, 원하는 시간보다 일찍 걸어 둠
     - cron: "0 17,23,5,11 * * *"     # 코인: 한국시간 02시, 08시, 14시, 20시 예약 → 실제로는 03·09·15·21시쯤
-    - cron: "10 0 * * 1-5"           # 주식: 한국시간 평일 09:10 예약
-    - cron: "30 1,3 * * 1-5"         # 주식: 한국시간 평일 10:30, 12:30 예약
-    - cron: "0 5 * * 1-5"            # 주식: 한국시간 평일 14:00 예약 (장 마감 15:30 전에 끝나도록)
+    # 주식: GitHub 지연(80~110분)이 들쭉날쭉해서 평일 08:00~14:30(한국시간)에 30분마다 깨움.
+    # 깨어날 때마다 회차표(09:30·11:00·12:30·14:00) 중 지났는데 아직 안 한 회차가 있으면 그때만 실행 (없으면 1분 안에 끝남)
+    - cron: "0,30 23 * * 0-4"        # 한국시간 평일 08:00, 08:30
+    - cron: "0,30 0-5 * * 1-5"       # 한국시간 평일 09:00 ~ 14:30
   workflow_dispatch:
     inputs:
       market:
         description: "coin 또는 stock"
         default: coin
+# 코인과 주식은 따로 줄을 세움 (같은 줄이면 주식이 자주 깨면서 기다리던 코인 실행이 취소될 수 있음)
 concurrency:
-  group: papertrade
+  group: papertrade-${{ github.event.schedule == '0 17,23,5,11 * * *' && 'coin' || (github.event_name == 'workflow_dispatch' && inputs.market || 'stock') }}
   cancel-in-progress: false
 permissions:
   contents: write
@@ -24,6 +26,8 @@ jobs:
     timeout-minutes: 75
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.repository.default_branch }}   # 앞선 실행이 저장한 최신 기록부터 이어서
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -39,7 +43,7 @@ jobs:
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-        run: python -m papertrade.run ${{ steps.pick.outputs.market }}
+        run: python -m papertrade.run ${{ steps.pick.outputs.market }} ${{ github.event_name == 'workflow_dispatch' && '--force' || '' }}
       - name: 쉰 AI가 있으면 30분 뒤 그 AI만 다시 (보충 실행)
         env:
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
@@ -54,6 +58,20 @@ jobs:
         run: |
           git config user.name "papertrade-bot"
           git config user.email "papertrade-bot@users.noreply.github.com"
-          git add -A data docs $(ls RESULTS.md 2>/dev/null)
-          git diff --cached --quiet || git commit -m "모의투자 기록 ${{ steps.pick.outputs.market }} $(TZ=Asia/Seoul date '+%Y-%m-%d %H:%M')"
-          git pull --rebase && git push
+          M=${{ steps.pick.outputs.market }}
+          git add -A data/$M
+          if git diff --cached --quiet; then echo "새 기록 없음"; exit 0; fi
+          git commit -m "모의투자 기록 $M $(TZ=Asia/Seoul date '+%Y-%m-%d %H:%M')"
+          git reset --hard HEAD   # 실행 중 만든 요약 파일은 버리고 아래에서 최신 기록으로 다시 만듦
+          # 코인·주식이 동시에 저장할 수 있어서: 각자 기록만 먼저 올리고, 요약 파일(docs, RESULTS.md)은 최신 기록으로 다시 만들어 저장
+          for i in 1 2 3 4 5; do
+            git fetch origin ${{ github.event.repository.default_branch }}
+            git rebase origin/${{ github.event.repository.default_branch }}
+            python -c "from papertrade import report, export; report.build(); export.write(); export.write_runs()"
+            git add -A docs $(ls RESULTS.md 2>/dev/null)
+            git diff --cached --quiet || git commit -m "요약 갱신 $M"
+            if git push origin HEAD:${{ github.event.repository.default_branch }}; then exit 0; fi
+            git log -1 --format=%s | grep -q "^요약 갱신" && git reset --hard HEAD~1
+            sleep $((i * 5))
+          done
+          exit 1
