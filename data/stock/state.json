@@ -4,22 +4,18 @@
   "gpt": {
    "cash": 995018.2045100001,
    "holdings": {},
-   "cost_usd": 0.2902,
-   "calls": 18,
+   "cost_usd": 0.306964,
+   "calls": 19,
    "errors": 0,
    "avg_cost": {}
   },
   "claude": {
-   "cash": 837463.2731475,
-   "holdings": {
-    "069500.KS": 2
-   },
-   "cost_usd": 0.376348,
-   "calls": 18,
+   "cash": 990490.046694,
+   "holdings": {},
+   "cost_usd": 0.400428,
+   "calls": 19,
    "errors": 0,
-   "avg_cost": {
-    "069500.KS": 81256.175
-   }
+   "avg_cost": {}
   },
   "gemini": {
    "cash": 18478.041135000007,
@@ -28,8 +24,8 @@
     "055550.KS": 3,
     "012330.KS": 1
    },
-   "cost_usd": 0.512556,
-   "calls": 18,
+   "cost_usd": 0.53598,
+   "calls": 19,
    "errors": 0,
    "avg_cost": {
     "105560.KS": 155855.7,
@@ -40,8 +36,8 @@
   "team": {
    "cash": 1000000,
    "holdings": {},
-   "cost_usd": 0.379667,
-   "calls": 8,
+   "cost_usd": 0.430276,
+   "calls": 9,
    "errors": 0,
    "avg_cost": {}
   }
