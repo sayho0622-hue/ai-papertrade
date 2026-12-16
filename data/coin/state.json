@@ -6,8 +6,8 @@
    "holdings": {
     "KRW-BTC": 0.0007762950523439915
    },
-   "cost_usd": 0.477782,
-   "calls": 36,
+   "cost_usd": 0.492024,
+   "calls": 37,
    "errors": 0,
    "avg_cost": {
     "KRW-BTC": 64376312.0
@@ -18,8 +18,8 @@
    "holdings": {
     "KRW-BTC": 0.0018705995078707792
    },
-   "cost_usd": 0.659202,
-   "calls": 36,
+   "cost_usd": 0.67885,
+   "calls": 37,
    "errors": 0,
    "avg_cost": {
     "KRW-BTC": 66790101.6271
@@ -31,8 +31,8 @@
     "KRW-BTC": 0.003776427202910583,
     "KRW-ETH": 0.07422197793133051
    },
-   "cost_usd": 0.593519,
-   "calls": 33,
+   "cost_usd": 0.612548,
+   "calls": 34,
    "errors": 3,
    "avg_cost": {
     "KRW-BTC": 66167053.9488,
@@ -42,8 +42,8 @@
   "team": {
    "cash": 1000000,
    "holdings": {},
-   "cost_usd": 0.995011,
-   "calls": 24,
+   "cost_usd": 1.036667,
+   "calls": 25,
    "errors": 0,
    "avg_cost": {}
   }
