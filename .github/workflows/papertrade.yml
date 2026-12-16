@@ -23,7 +23,7 @@ permissions:
 jobs:
   run:
     runs-on: ubuntu-latest
-    timeout-minutes: ${{ (github.event_name == 'schedule' && github.event.schedule != '0 17,23,5,11 * * *') && 355 || 75 }}   # 주식은 종일 대기라 길게 (GitHub 최대 6시간)
+    timeout-minutes: ${{ ((github.event_name == 'schedule' && github.event.schedule != '0 17,23,5,11 * * *') || inputs.market == 'stock') && 355 || 75 }}   # 주식은 종일 대기라 길게 (GitHub 최대 6시간)
     steps:
       - uses: actions/checkout@v4
         with:
@@ -44,7 +44,7 @@ jobs:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
         run: |
-          if [ "${{ github.event_name }}" = "schedule" ] && [ "${{ steps.pick.outputs.market }}" = "stock" ]; then
+          if [ "${{ steps.pick.outputs.market }}" = "stock" ]; then
             # 주식: 한 번 켜지면 회차표(09:30·11:00·12:30·14:00)대로 종일 대기하며 거래, 회차마다 바로 저장
             python -m papertrade.run stock --stay --save-cmd "bash scripts/save.sh stock ${{ github.event.repository.default_branch }}"
           else
@@ -55,7 +55,7 @@ jobs:
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-        if: steps.pick.outputs.market == 'coin' || github.event_name == 'workflow_dispatch'   # 주식 종일 대기 모드는 안에서 보충까지 함
+        if: steps.pick.outputs.market == 'coin'   # 주식 종일 대기 모드는 안에서 보충까지 함
         run: |
           if [ "$(python -m papertrade.run ${{ steps.pick.outputs.market }} --any-failed)" = "1" ]; then
             sleep 1800
