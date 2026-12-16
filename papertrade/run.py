@@ -3,13 +3,15 @@
         python -m papertrade.run stock
         python -m papertrade.run coin --fake 3   (테스트: 가짜 시세 + 가짜 AI)"""
 import argparse
+import subprocess
+import time
 from datetime import datetime
 from zoneinfo import ZoneInfo
 import os
 import traceback
 
 from . import data, export, llm, report
-from .config import MARKETS, MODELS, STOCK_LAST_ENTRY, STOCK_SLOTS, TEAM, USD_KRW
+from .config import MARKETS, MODELS, STOCK_LAST_ENTRY, STOCK_SLOTS, STOCK_STAY_FROM, TEAM, USD_KRW
 from .engine import Book
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -176,6 +178,47 @@ def run(market, fake_seed=None, data_dir=None, makeup=False, force=False, now_is
     export.write_runs(data_dir=data_dir)
 
 
+def _now_kst():
+    return datetime.now(ZoneInfo("Asia/Seoul"))
+
+
+def stay(market, save_cmd=None, max_minutes=350):
+    """주식 종일 대기 모드: 한 번 켜지면 회차표 시각마다 거래하고, 마지막 회차 뒤 끝난다.
+    회차마다 바로 저장(save_cmd)해서 중간에 꺼져도 기록이 남는다."""
+    start = time.time()
+    hm = _now_kst().strftime("%H:%M")
+    if hm < STOCK_STAY_FROM:
+        print(f"stay: 지금({hm})은 너무 일러서 종료 (6시간 제한 때문에 {STOCK_STAY_FROM} 이후에만 종일 대기)")
+        return
+    while True:
+        now = _now_kst()
+        iso = now.strftime("%Y-%m-%dT%H:%M")
+        if due_slot(market, iso):
+            run(market, now_iso=iso)
+            if save_cmd:
+                subprocess.run(save_cmd, shell=True, check=False)
+            if failed_last_run(market)[1] and (time.time() - start) / 60 < max_minutes - 45:
+                print("쉰 AI가 있어 30분 뒤 보충 실행")
+                time.sleep(1800)
+                run(market, makeup=True)
+                if save_cmd:
+                    subprocess.run(save_cmd, shell=True, check=False)
+        now = _now_kst()
+        hm = now.strftime("%H:%M")
+        nxt = [s for s in STOCK_SLOTS if s > hm]
+        if not nxt:
+            print("stay: 오늘 회차 끝")
+            return
+        h, m = map(int, nxt[0].split(":"))
+        target = now.replace(hour=h, minute=m, second=5, microsecond=0)
+        wait = (target - now).total_seconds()
+        if (time.time() - start + wait) / 60 > max_minutes - 15:
+            print(f"stay: {nxt[0]} 회차까지 기다리면 실행 시간 제한을 넘어서 종료 (다음 예약 실행이 이어받음)")
+            return
+        print(f"stay: {nxt[0]} 회차까지 {int(wait // 60)}분 대기")
+        time.sleep(max(0, wait))
+
+
 def main():
     p = argparse.ArgumentParser()
     p.add_argument("market", choices=list(MARKETS))
@@ -183,10 +226,15 @@ def main():
     p.add_argument("--data-dir", default=None)
     p.add_argument("--makeup", action="store_true", help="바로 전 회차에 쉰 AI만 다시 실행")
     p.add_argument("--force", action="store_true", help="주식 회차표를 무시하고 지금 바로 실행(수동 실행용)")
+    p.add_argument("--stay", action="store_true", help="주식: 종일 대기하며 회차표대로 실행")
+    p.add_argument("--save-cmd", default=None, help="회차마다 실행할 저장 명령")
     p.add_argument("--any-failed", action="store_true", help="바로 전 회차에 쉰 AI가 있으면 1, 없으면 0 출력")
     a = p.parse_args()
     if a.any_failed:
         print(1 if failed_last_run(a.market, a.data_dir)[1] else 0)
+        return
+    if a.stay:
+        stay(a.market, a.save_cmd)
         return
     run(a.market, a.fake, a.data_dir, makeup=a.makeup, force=a.force)
 
