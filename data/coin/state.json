@@ -2,24 +2,20 @@
  "started": "2026-12-07T20:10+09:00",
  "accounts": {
   "gpt": {
-   "cash": 950000.0,
-   "holdings": {
-    "KRW-BTC": 0.0007762950523439915
-   },
-   "cost_usd": 0.506142,
-   "calls": 38,
+   "cash": 995961.3925212515,
+   "holdings": {},
+   "cost_usd": 0.520748,
+   "calls": 39,
    "errors": 0,
-   "avg_cost": {
-    "KRW-BTC": 64376312.0
-   }
+   "avg_cost": {}
   },
   "claude": {
    "cash": 869096.1835032522,
    "holdings": {
     "KRW-BTC": 0.0018705995078707792
    },
-   "cost_usd": 0.698746,
-   "calls": 38,
+   "cost_usd": 0.71819,
+   "calls": 39,
    "errors": 0,
    "avg_cost": {
     "KRW-BTC": 66790101.6271
@@ -31,8 +27,8 @@
     "KRW-BTC": 0.003776427202910583,
     "KRW-ETH": 0.07422197793133051
    },
-   "cost_usd": 0.627144,
-   "calls": 35,
+   "cost_usd": 0.643467,
+   "calls": 36,
    "errors": 3,
    "avg_cost": {
     "KRW-BTC": 66167053.9488,
@@ -42,8 +38,8 @@
   "team": {
    "cash": 1000000,
    "holdings": {},
-   "cost_usd": 1.083014,
-   "calls": 26,
+   "cost_usd": 1.12221,
+   "calls": 27,
    "errors": 0,
    "avg_cost": {}
   }
