@@ -4,8 +4,8 @@
   "gpt": {
    "cash": 995961.3925212515,
    "holdings": {},
-   "cost_usd": 0.590576,
-   "calls": 44,
+   "cost_usd": 0.604626,
+   "calls": 45,
    "errors": 0,
    "avg_cost": {}
   },
@@ -14,8 +14,8 @@
    "holdings": {
     "KRW-BTC": 0.0018705995078707792
    },
-   "cost_usd": 0.816962,
-   "calls": 44,
+   "cost_usd": 0.836348,
+   "calls": 45,
    "errors": 0,
    "avg_cost": {
     "KRW-BTC": 66790101.6271
@@ -27,8 +27,8 @@
     "KRW-BTC": 0.003776427202910583,
     "KRW-ETH": 0.07422197793133051
    },
-   "cost_usd": 0.738406,
-   "calls": 41,
+   "cost_usd": 0.755296,
+   "calls": 42,
    "errors": 3,
    "avg_cost": {
     "KRW-BTC": 66167053.9488,
@@ -38,8 +38,8 @@
   "team": {
    "cash": 1000000,
    "holdings": {},
-   "cost_usd": 1.334149,
-   "calls": 32,
+   "cost_usd": 1.371435,
+   "calls": 33,
    "errors": 0,
    "avg_cost": {}
   }
