@@ -2,22 +2,18 @@
  "started": "2026-12-08T10:52+09:00",
  "accounts": {
   "gpt": {
-   "cash": 913214.2257535001,
-   "holdings": {
-    "069500.KS": 1
-   },
-   "cost_usd": 0.621122,
-   "calls": 37,
+   "cash": 994123.7305082502,
+   "holdings": {},
+   "cost_usd": 0.63946,
+   "calls": 38,
    "errors": 0,
-   "avg_cost": {
-    "069500.KS": 81791.71
-   }
+   "avg_cost": {}
   },
   "claude": {
    "cash": 990490.046694,
    "holdings": {},
-   "cost_usd": 0.804968,
-   "calls": 37,
+   "cost_usd": 0.827374,
+   "calls": 38,
    "errors": 0,
    "avg_cost": {}
   },
@@ -28,8 +24,8 @@
     "055550.KS": 3,
     "012330.KS": 1
    },
-   "cost_usd": 0.990196,
-   "calls": 37,
+   "cost_usd": 1.011548,
+   "calls": 38,
    "errors": 0,
    "avg_cost": {
     "105560.KS": 155855.7,
@@ -40,8 +36,8 @@
   "team": {
    "cash": 1000000,
    "holdings": {},
-   "cost_usd": 1.349324,
-   "calls": 27,
+   "cost_usd": 1.397094,
+   "calls": 28,
    "errors": 0,
    "avg_cost": {}
   }
