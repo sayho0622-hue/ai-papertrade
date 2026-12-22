@@ -69,6 +69,7 @@ def meeting(book, market, snap, prices, fake, makeup_of=None):
     row.update({"critic": critic, "chair": chair_ai,
                 "opinions_from": [o["ai"] for o in opinions]})
     cost = 0.0
+    by_ai = {}  # AI별 회의 비용(원) — 검증·의장 몫을 따로 기록
     try:
         if len(opinions) < 2:
             raise RuntimeError(f"의견이 {len(opinions)}개뿐이라 회의를 열지 않음")
@@ -79,6 +80,7 @@ def meeting(book, market, snap, prices, fake, makeup_of=None):
             m = MODELS[critic]
             c1 = (tin * m["price_in"] + tout * m["price_out"]) / 1e6
             cost += c1
+            by_ai[critic] = by_ai.get(critic, 0) + c1
             row["critique"] = crit
             row["critic_model"] = llm.LAST_MODEL
         except Exception as e:  # 검증이 실패해도 의장은 결정하되, 실패 사실을 남김
@@ -88,7 +90,9 @@ def meeting(book, market, snap, prices, fake, makeup_of=None):
         d, tin, tout = llm.chair(chair_ai, name, snap, book.view(TEAM, prices), book.history(TEAM),
                                  opinions, critic, row["critique"], fake=fake)
         m = MODELS[chair_ai]
-        cost += (tin * m["price_in"] + tout * m["price_out"]) / 1e6
+        c2 = (tin * m["price_in"] + tout * m["price_out"]) / 1e6
+        cost += c2
+        by_ai[chair_ai] = by_ai.get(chair_ai, 0) + c2
         row["chair_model"] = llm.LAST_MODEL
         acc["calls"] += 1
         filled, rejected = book.execute(TEAM, d, prices, snap["time"])
@@ -100,6 +104,7 @@ def meeting(book, market, snap, prices, fake, makeup_of=None):
         traceback.print_exc()
     acc["cost_usd"] = round(acc["cost_usd"] + cost, 6)
     row["cost_krw"] = round(cost * USD_KRW, 1)
+    row["cost_by_ai_krw"] = {a: round(v * USD_KRW, 1) for a, v in by_ai.items()}
     row["value_after"] = round(book.value(TEAM, prices))
     book.log_decision(row)
     print(f"team (검증 {critic}, 의장 {chair_ai}): {row.get('error') or str(row.get('filled')) + '건 체결'} / 평가액 {row['value_after']:,}원")
