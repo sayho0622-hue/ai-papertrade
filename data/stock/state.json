@@ -4,16 +4,16 @@
   "gpt": {
    "cash": 992500.8452670001,
    "holdings": {},
-   "cost_usd": 0.89638,
-   "calls": 53,
+   "cost_usd": 0.913058,
+   "calls": 54,
    "errors": 0,
    "avg_cost": {}
   },
   "claude": {
    "cash": 990490.046694,
    "holdings": {},
-   "cost_usd": 1.154592,
-   "calls": 53,
+   "cost_usd": 1.1765,
+   "calls": 54,
    "errors": 0,
    "avg_cost": {}
   },
@@ -24,8 +24,8 @@
     "055550.KS": 3,
     "012330.KS": 1
    },
-   "cost_usd": 1.394746,
-   "calls": 53,
+   "cost_usd": 1.417999,
+   "calls": 54,
    "errors": 0,
    "avg_cost": {
     "105560.KS": 155855.7,
@@ -36,8 +36,8 @@
   "team": {
    "cash": 1000000,
    "holdings": {},
-   "cost_usd": 2.133197,
-   "calls": 43,
+   "cost_usd": 2.181303,
+   "calls": 44,
    "errors": 0,
    "avg_cost": {}
   }
